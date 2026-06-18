@@ -1,0 +1,121 @@
+#include <string>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+int solution(vector<int> picks, vector<string> minerals) {
+    int fatigue = 0;
+    if (minerals.size() == 0){
+        return fatigue;
+    } //*
+ 
+    int availableMineralsToPick = (picks[0] + picks[1] + picks[2]) * 5;
+    if (minerals.size() > availableMineralsToPick){
+        minerals.resize(availableMineralsToPick);    // 광물이 캘 수 있는 것보다 많다면 못 캐는 부분은 버리기
+    }
+    
+    int arr = minerals.size() / 5;
+    if (minerals.size() % 5 != 0){
+        arr = minerals.size()/5 + 1;    //arr = 새로 광물을 집어넣을 행렬의 행 개수
+    }  //*
+
+    vector<vector<int>> mineral_5_cut(arr, vector<int>(5)); // 광물을 다섯 개씩 새로 집어넣을 빈 2차원 행렬 생성
+   
+    int num = 0;
+    for (int i = 0 ; i < arr ; i++){ //행 선택
+        for (int p = 0 ; p < 5 ; p++){ //열 선택
+            if (num < minerals.size()){
+                if (minerals[num] == "diamond"){
+                    mineral_5_cut[i][p] = 300;
+                } else if (minerals[num] == "iron"){  //*
+                    mineral_5_cut[i][p] = 30;
+                } else {
+                    mineral_5_cut[i][p] = 1;
+                }
+                num++;
+            } else {
+                break;
+            }
+        }
+    } //*
+    
+    vector<int>arrSum(arr);
+    for (int a = 0 ; a < arr ; a++){
+        arrSum[a] = mineral_5_cut[a][0] + mineral_5_cut[a][1] + mineral_5_cut[a][2] + mineral_5_cut[a][3] + mineral_5_cut[a][4];
+    }
+
+    vector<int>usedPicks;  //사용한 곡괭이 순서의 인덱스값 (0:다이아, 1:철, 2:돌)
+    vector<int>brokenMineralsArr; //부순 '광물 5개 뭉치 배열' 의 행 값이 순차로 저장
+
+    for (int s = 0 ; s < arr ; s++){ //*
+        int max_minerals = 0;
+        max_minerals = max_element(arrSum.begin(), arrSum.end()) - arrSum.begin();
+        if (picks[0] > 0){
+            usedPicks.push_back(0);
+            brokenMineralsArr.push_back(max_minerals);
+            picks[0] = picks[0] - 1;
+            arrSum[max_minerals] = 0;
+        } else if (picks[0] == 0 && picks[1] != 0){
+            usedPicks.push_back(1); //*
+            brokenMineralsArr.push_back(max_minerals);
+            picks[1] = picks[1] - 1;
+            arrSum[max_minerals] = 0;
+        } else {
+            usedPicks.push_back(2);
+            brokenMineralsArr.push_back(max_minerals);
+            picks[2] = picks[2] - 1;
+            arrSum[max_minerals] = 0;
+        }
+    } //*
+
+    for (int W = 0 ; W < arr-1 ; W++){
+        if (usedPicks[W] == 0) {
+            fatigue += 5;
+        } else if (usedPicks[W] == 1){
+            for (int Count = 0 ; Count < 5 ; Count++){
+                if (mineral_5_cut[brokenMineralsArr[W]][Count] == 300){
+                    fatigue += 5;
+                } else {
+                    fatigue += 1;  //*
+                }
+            }
+        } else {
+            for (int Count = 0 ; Count < 5 ; Count++){
+                if (mineral_5_cut[brokenMineralsArr[W]][Count] == 300){
+                    fatigue += 25;
+                } else if (mineral_5_cut[brokenMineralsArr[W]][Count] == 30){
+                    fatigue += 5;
+                } else {
+                    fatigue += 1;  //*
+                }
+            }            
+        }
+    }
+    int please = 5;
+    if (minerals.size() % 5 != 0 ){
+        please = minerals.size() % 5;
+    }
+
+    if (usedPicks[arr - 1] == 0) { //*
+        fatigue += please;
+    } else if (usedPicks[arr-1] == 1){
+        for (int Count = 0 ; Count < please ; Count++){
+            if (mineral_5_cut[brokenMineralsArr[arr-1]][Count] == 300){
+                fatigue += 5;
+            } else {
+                fatigue += 1;
+            }
+        }
+    } else {   //*
+        for (int Count = 0 ; Count < please ; Count++){
+            if (mineral_5_cut[brokenMineralsArr[arr-1]][Count] == 300){
+                fatigue += 25;
+            } else if (mineral_5_cut[brokenMineralsArr[arr-1]][Count] == 30){
+                fatigue += 5;
+            } else {
+                fatigue += 1;
+            }
+        }            
+    }      //*
+    return fatigue;
+}
